@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schräger Wurf – Stroboskop</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schräger Wurf">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0f172a">
+<style>
+  :root{
+    --bg:#f3f4f6; --panel:#ffffff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
+    --accent:#2563eb; --accent-ink:#ffffff; --scene:#0b1220; --ball:#fbbf24; --vec:#38bdf8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    -webkit-text-size-adjust:100%;
+    display:flex; flex-direction:column; height:100dvh;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header{padding:10px 16px 8px; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap}
+  h1{font-size:19px; margin:0; font-weight:650}
+  header .sub{color:var(--muted); font-size:13px}
+  main{flex:1; min-height:0; display:grid; grid-template-columns:minmax(320px,52%) 1fr; gap:12px; padding:0 12px 12px}
+  .scene{position:relative; background:var(--scene); border-radius:14px; overflow:hidden; min-height:320px}
+  .scene canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none}
+  .side{display:flex; flex-direction:column; gap:12px; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 14px}
+  .card h2{font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 8px; font-weight:600}
+  .charts{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .colhead{font-size:13px; color:var(--muted); font-weight:600; padding:0 4px}
+  .colhead b{color:var(--ink); font-weight:650}
+  .chart{height:180px; position:relative; padding:0}
+  .chart canvas{position:absolute; inset:0; width:100%; height:100%}
+
+  .transport{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  button{
+    font:inherit; font-weight:600; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:10px; padding:10px 16px; min-height:44px; cursor:pointer; touch-action:manipulation;
+  }
+  button.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); min-width:110px}
+  button.small{padding:6px 12px; min-height:38px; font-size:14px}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.45; cursor:default}
+  .clock{margin-left:auto; font-variant-numeric:tabular-nums; font-size:22px; font-weight:650}
+  .clock small{font-size:13px; color:var(--muted); font-weight:500}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; margin-top:12px}
+  label.field{display:flex; flex-direction:column; gap:4px; font-size:14px}
+  .field .row{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+  .field output{font-variant-numeric:tabular-nums; font-weight:650; white-space:nowrap}
+  input[type=range]{width:100%; height:32px; accent-color:var(--accent)}
+  select{font:inherit; padding:8px 10px; min-height:40px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink)}
+  .toggles{display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:12px}
+  .toggles label{display:flex; align-items:center; gap:8px; font-size:14px; min-height:32px; cursor:pointer}
+  .toggles input{width:20px; height:20px; accent-color:var(--accent)}
+  .compare{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; font-size:14px}
+  .compare .hint{color:var(--muted); font-size:13px}
+
+  table{border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:14px}
+  th,td{padding:5px 8px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+  th{color:var(--muted); font-weight:600; position:sticky; top:0; background:#fff}
+  td:first-child,th:first-child{text-align:left}
+  tr.sel td{background:#fef3c7}
+  .tablewrap{max-height:260px; overflow:auto}
+  .results{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+  .res{background:#f9fafb; border-radius:10px; padding:8px 10px}
+  .res .k{font-size:12px; color:var(--muted)}
+  .res .v{font-size:17px; font-weight:650; font-variant-numeric:tabular-nums}
+  .formula{font-size:13px; color:var(--muted); margin-top:8px; line-height:1.7}
+  .hidden{display:none}
+
+  @media (max-width:1100px) and (orientation:portrait){ main{grid-template-columns:1fr} body{height:auto} .scene{height:52vh} .side{overflow:visible} }
+  @media (max-width:720px){
+    body{height:auto}
+    main{grid-template-columns:1fr}
+    .scene{height:56vh}
+    .side{overflow:visible}
+  }
+  @media (max-width:520px){ .grid2{grid-template-columns:1fr} .chart{height:160px} }
+  @media (max-width:400px){ .charts{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Schräger Wurf – Stroboskopaufnahme</h1>
+  <span class="sub">x nach rechts, y nach oben positiv · Luftwiderstand vernachlässigt · Bild antippen zum Ablesen</span>
+</header>
+
+<main>
+  <section class="scene" id="sceneWrap"><canvas id="scene"></canvas></section>
+
+  <section class="side">
+    <div class="card">
+      <div class="transport">
+        <button class="primary" id="btnPlay">▶ Start</button>
+        <button id="btnStep" title="Zum nächsten Blitz">Blitz ▸</button>
+        <button id="btnReset">↺ Zurück</button>
+        <div class="clock">t = <span id="clock">0,00</span> <small>s</small></div>
+      </div>
+
+      <div class="grid2">
+        <label class="field">
+          <span class="row"><span>Abwurfgeschwindigkeit v₀</span><output id="v0Out"></output></span>
+          <input type="range" id="v0" min="0" max="30" step="0.5" value="15">
+        </label>
+        <label class="field">
+          <span class="row"><span>Abwurfwinkel α</span><output id="alphaOut"></output></span>
+          <input type="range" id="alpha" min="-90" max="90" step="1" value="45">
+        </label>
+        <label class="field">
+          <span class="row"><span>Abwurfhöhe y₀</span><output id="h0Out"></output></span>
+          <input type="range" id="h0" min="0" max="20" step="0.5" value="0">
+        </label>
+        <label class="field">
+          <span>Ortsfaktor g</span>
+          <select id="g">
+            <option value="9.81" selected>Erde – 9,81 m/s²</option>
+            <option value="1.62">Mond – 1,62 m/s²</option>
+            <option value="3.71">Mars – 3,71 m/s²</option>
+            <option value="24.79">Jupiter – 24,79 m/s²</option>
+            <option value="10">Rechenwert – 10 m/s²</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Blitzabstand Δt</span>
+          <select id="dt">
+            <option value="0.05">0,05 s</option>
+            <option value="0.1">0,10 s</option>
+            <option value="0.2" selected>0,20 s</option>
+            <option value="0.25">0,25 s</option>
+            <option value="0.5">0,50 s</option>
+            <option value="1">1,00 s</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Ablaufgeschwindigkeit</span>
+          <select id="speed">
+            <option value="0.1">Zeitlupe 0,1×</option>
+            <option value="0.25">Zeitlupe 0,25×</option>
+            <option value="0.5" selected>Zeitlupe 0,5×</option>
+            <option value="1">Echtzeit 1×</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="toggles">
+        <label><input type="checkbox" id="optPath" checked> Bahnkurve</label>
+        <label><input type="checkbox" id="optLabels" checked> Bildnummern</label>
+        <label><input type="checkbox" id="optProj"> Projektionen auf die Achsen</label>
+        <label><input type="checkbox" id="optVec"> <span>Geschwindigkeit v</span></label>
+        <label><input type="checkbox" id="optComp"> <span>Komponenten v<sub>x</sub>, v<sub>y</sub></span></label>
+        <label><input type="checkbox" id="optAcc"> <span>Beschleunigung a</span></label>
+        <label><input type="checkbox" id="optTable"> Messwerttabelle</label>
+        <label><input type="checkbox" id="optResults"> Ergebnisse</label>
+      </div>
+
+      <div class="compare">
+        <button class="small" id="btnKeep">📌 Bahn merken</button>
+        <button class="small" id="btnClear" disabled>Gemerkte löschen</button>
+        <span class="hint" id="keepHint">Zum Vergleich verschiedener Winkel: Bahn merken, dann α ändern.</span>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="colhead"><b>Horizontal (x)</b> – gleichförmige Bewegung</div>
+      <div class="colhead"><b>Vertikal (y)</b> – senkrechter Wurf</div>
+      <div class="card chart"><canvas id="chartX"></canvas></div>
+      <div class="card chart"><canvas id="chartY"></canvas></div>
+      <div class="card chart"><canvas id="chartVx"></canvas></div>
+      <div class="card chart"><canvas id="chartVy"></canvas></div>
+      <div class="card chart"><canvas id="chartAx"></canvas></div>
+      <div class="card chart"><canvas id="chartAy"></canvas></div>
+    </div>
+
+    <div class="card hidden" id="tableCard">
+      <h2>Messwerte der Blitzbilder</h2>
+      <div class="tablewrap"><table id="table"></table></div>
+    </div>
+
+    <div class="card hidden" id="resultsCard">
+      <h2>Ergebnisse</h2>
+      <div class="results" id="results"></div>
+      <div class="formula">
+        v<sub>x0</sub> = v₀·cos α &nbsp;·&nbsp; v<sub>y0</sub> = v₀·sin α<br>
+        x(t) = v<sub>x0</sub>·t &nbsp;·&nbsp; v<sub>x</sub>(t) = v<sub>x0</sub> &nbsp;·&nbsp; a<sub>x</sub>(t) = 0<br>
+        y(t) = y₀ + v<sub>y0</sub>·t − ½·g·t² &nbsp;·&nbsp; v<sub>y</sub>(t) = v<sub>y0</sub> − g·t &nbsp;·&nbsp; a<sub>y</sub>(t) = −g<br>
+        Bahnkurve: y(x) = y₀ + tan α · x − g / (2·v₀²·cos²α) · x²
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Zustand ----------
+  const S = {
+    v0: 15, alpha: 45, h0: 0, g: 9.81, dt: 0.2, speed: 0.5,
+    t: 0, running: false,
+    path: true, labels: true, proj: false, vec: false, comp: false, acc: false, table: false, results: false,
+    selected: null
+  };
+  let kept = [];            // gemerkte Bahnen zum Vergleich
+  let ghosts = [];          // Bildschirmpositionen der Blitzbilder für das Antippen
+  let dirty = true;
+
+  // ---------- Physik ----------
+  // Ein Parametersatz P = {v0, alpha, h0, g}; die Funktionen arbeiten auf beliebigen Sätzen,
+  // damit gemerkte Bahnen genauso berechnet werden wie die aktuelle.
+  const rad = deg => deg * Math.PI / 180;
+  function comps(P){
+    const a = rad(P.alpha);
+    let vx = P.v0 * Math.cos(a), vy = P.v0 * Math.sin(a);
+    if (Math.abs(vx) < 1e-12) vx = 0;
+    if (Math.abs(vy) < 1e-12) vy = 0;
+    return {vx, vy};
+  }
+  function flightTime(P){
+    const {vy} = comps(P), d = vy * vy + 2 * P.g * P.h0;
+    return d <= 0 ? 0 : Math.max(0, (vy + Math.sqrt(d)) / P.g);
+  }
+  function peak(P){            // höchster Punkt der Bahn (bei vy0 ≤ 0 der Abwurfpunkt)
+    const {vx, vy} = comps(P);
+    const tS = Math.max(vy, 0) / P.g;
+    return {t: tS, x: vx * tS, y: P.h0 + vy * tS - 0.5 * P.g * tS * tS};
+  }
+  const posAt = (P, t) => { const c = comps(P); return {x: c.vx * t, y: P.h0 + c.vy * t - 0.5 * P.g * t * t}; };
+
+  const cur = () => ({v0: S.v0, alpha: S.alpha, h0: S.h0, g: S.g});
+  const vx0 = () => comps(cur()).vx;
+  const vy0 = () => comps(cur()).vy;
+  const x  = t => vx0() * t;
+  const y  = t => S.h0 + vy0() * t - 0.5 * S.g * t * t;
+  const vx = () => vx0();
+  const vy = t => vy0() - S.g * t;
+  const vAbs = t => Math.hypot(vx(), vy(t));
+  const ax = () => 0;
+  const ay = () => -S.g;
+  const tEnd = () => flightTime(cur());
+  const vyImpact = () => -Math.sqrt(Math.max(0, vy0() * vy0() + 2 * S.g * S.h0));
+  const flashesSoFar = () => Math.floor(Math.min(S.t, tEnd()) / S.dt + 1e-9);   // höchster Index
+
+  // ---------- Hilfen ----------
+  function fmt(v, d){
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d});
+  }
+  function niceStep(range, target){
+    const raw = range / target;
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw - 1e-12) return m * p;
+    return 10 * p;
+  }
+  function decimalsFor(step){
+    for (let d = 0; d < 4; d++){ const m = step * Math.pow(10, d); if (Math.abs(m - Math.round(m)) < 1e-9) return d; }
+    return 3;
+  }
+  function prep(cv){
+    const dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    return {ctx, W, H};
+  }
+  // Text mit tiefgestellten Indizes zeichnen: "v_{y0}" bzw. "v_y"
+  function richParts(s){
+    const parts = [], re = /_\{([^}]*)\}|_(.)/g;
+    let last = 0, m;
+    while ((m = re.exec(s))){
+      if (m.index > last) parts.push({t: s.slice(last, m.index), sub: false});
+      parts.push({t: m[1] !== undefined ? m[1] : m[2], sub: true});
+      last = re.lastIndex;
+    }
+    if (last < s.length) parts.push({t: s.slice(last), sub: false});
+    return parts;
+  }
+  function richFonts(ctx){
+    const base = ctx.font, m = base.match(/([\d.]+)px/), size = m ? +m[1] : 12;
+    return {base, size, sub: base.replace(/[\d.]+px/, (size * 0.75).toFixed(1) + "px")};
+  }
+  function richWidth(ctx, s){
+    const f = richFonts(ctx); let w = 0;
+    for (const p of richParts(s)){ ctx.font = p.sub ? f.sub : f.base; w += ctx.measureText(p.t).width; }
+    ctx.font = f.base; return w;
+  }
+  function fillRich(ctx, s, px, py){
+    const f = richFonts(ctx), align = ctx.textAlign, w = richWidth(ctx, s);
+    let cx = align === "right" || align === "end" ? px - w : align === "center" ? px - w / 2 : px;
+    ctx.textAlign = "left";
+    for (const p of richParts(s)){
+      ctx.font = p.sub ? f.sub : f.base;
+      ctx.fillText(p.t, cx, p.sub ? py + f.size * 0.3 : py);
+      cx += ctx.measureText(p.t).width;
+    }
+    ctx.font = f.base; ctx.textAlign = align;
+  }
+  // Pfeil in beliebiger Richtung (Bildschirmkoordinaten)
+  function arrow(ctx, x1, y1, x2, y2, color, width){
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const ux = dx / len, uy = dy / len, head = Math.min(9, len * 0.6), wing = head * 0.6;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width || 2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - ux * head, y2 - uy * head); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - ux * head - uy * wing, y2 - uy * head + ux * wing);
+    ctx.lineTo(x2 - ux * head + uy * wing, y2 - uy * head - ux * wing);
+    ctx.closePath(); ctx.fill();
+  }
+  function roundRect(ctx, bx, by, w, hh, rr){
+    ctx.beginPath(); ctx.moveTo(bx + rr, by); ctx.arcTo(bx + w, by, bx + w, by + hh, rr); ctx.arcTo(bx + w, by + hh, bx, by + hh, rr);
+    ctx.arcTo(bx, by + hh, bx, by, rr); ctx.arcTo(bx, by, bx + w, by, rr); ctx.closePath();
+  }
+
+  const COL = {
+    v: "rgba(56,189,248,0.95)", vx: "rgba(74,222,128,0.95)", vy: "rgba(251,146,60,0.95)",
+    a: "rgba(244,114,182,0.95)", ball: "#fbbf24"
+  };
+
+  // ---------- Szene (Stroboskop) ----------
+  const sceneCv = document.getElementById("scene");
+  function drawScene(){
+    const {ctx, W, H} = prep(sceneCv);
+    const T = tEnd();
+    const L = 50, R = 22, TOP = 30, B = 44;
+    const gy = H - B;
+
+    // Maßstab: gleich in x und y, passend für aktuelle und gemerkte Bahnen
+    let xMax = 0, yMax = 0;
+    for (const P of [cur(), ...kept]){
+      const tf = flightTime(P);
+      xMax = Math.max(xMax, comps(P).vx * tf);
+      yMax = Math.max(yMax, peak(P).y, P.h0);
+    }
+    const PADX = 18;
+    const sc = Math.min((W - L - R - PADX) / Math.max(xMax, 0.5), (gy - TOP) / (Math.max(yMax, 0.5) * 1.08));
+    // schmale Bahnen (z. B. α ≈ 90°) mittig zeigen, die y-Achse wandert mit
+    const free = (W - L - R - PADX) - Math.max(xMax, 0) * sc;
+    const ox = L + PADX + (xMax * sc < (W - L - R) * 0.5 ? free / 2 : 0);
+    const X = xx => ox + xx * sc;
+    const Y = yy => gy - yy * sc;
+
+    // Boden
+    ctx.fillStyle = "#1e293b"; ctx.fillRect(0, gy, W, H - gy);
+    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+
+    // Abwurfturm
+    if (S.h0 > 0 && T > 0){
+      ctx.fillStyle = "#334155"; ctx.fillRect(X(0) - 12, Y(S.h0) + 9, 12, gy - Y(S.h0) - 9);
+    }
+
+    // Raster + Achsen (gleiche Schrittweite in x und y)
+    const st = niceStep(46 / sc, 1), dec = decimalsFor(st);
+    const xTop = (W - R - ox) / sc, xLow = (L - ox) / sc, yTop = (gy - TOP + 10) / sc;
+    ctx.font = "12px -apple-system, system-ui, sans-serif";
+    ctx.lineWidth = 1;
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let k = 0; k * st <= yTop + 1e-9; k++){
+      const yy = Y(k * st);
+      ctx.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.beginPath(); ctx.moveTo(ox - 6, yy); ctx.lineTo(ox, yy); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.fillText(fmt(k * st, dec), ox - 10, yy);
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let k = Math.ceil(xLow / st - 1e-9); k * st <= xTop + 1e-9; k++){
+      const xx = X(k * st);
+      ctx.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx.beginPath(); ctx.moveTo(xx, TOP - 10); ctx.lineTo(xx, gy); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.beginPath(); ctx.moveTo(xx, gy); ctx.lineTo(xx, gy + 6); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.fillText(fmt(k * st, dec), xx, gy + 9);
+    }
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath(); ctx.moveTo(ox, TOP - 10); ctx.lineTo(ox, gy); ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.fillText("y in m", 10, 14);
+    ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    ctx.fillText("x in m", W - 10, H - 4);
+
+    // gemerkte Bahnen
+    ctx.font = "11px -apple-system, system-ui, sans-serif";
+    kept.forEach(P => {
+      const tf = flightTime(P); if (tf <= 0) return;
+      ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(203,213,225,0.55)"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++){ const p = posAt(P, tf * i / 120); i ? ctx.lineTo(X(p.x), Y(p.y)) : ctx.moveTo(X(p.x), Y(p.y)); }
+      ctx.stroke(); ctx.setLineDash([]);
+      const pk = peak(P);
+      ctx.fillStyle = "rgba(203,213,225,0.8)"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText(keptLabel(P), X(pk.x), Y(pk.y) - 4);
+    });
+
+    if (T <= 0){
+      ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "15px system-ui, sans-serif";
+      fillRich(ctx, "Bitte v₀ > 0 mit α > 0 oder y₀ > 0 wählen.", (L + W) / 2, gy / 2);
+      ghosts = []; return;
+    }
+
+    // Abwurfhöhe und Abwurfwinkel
+    const x0s = X(0), y0s = Y(S.h0);
+    if (S.v0 > 0 && Math.abs(S.alpha) > 0.5 && Math.abs(S.alpha) < 89.5){
+      const a = rad(S.alpha), rr = 34;
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0s, y0s); ctx.lineTo(x0s + rr + 18, y0s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0s, y0s); ctx.lineTo(x0s + (rr + 18) * Math.cos(a), y0s - (rr + 18) * Math.sin(a)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(255,255,255,0.7)";
+      ctx.beginPath(); ctx.arc(x0s, y0s, rr, 0, -a, a > 0); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.font = "13px -apple-system, system-ui, sans-serif";
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText("α", x0s + (rr + 6) * Math.cos(a / 2), y0s - (rr + 6) * Math.sin(a / 2));
+    }
+
+    // Bahnkurve (vollständig, dezent)
+    if (S.path){
+      ctx.strokeStyle = "rgba(251,191,36,0.35)"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 160; i++){ const t = T * i / 160; i ? ctx.lineTo(X(x(t)), Y(y(t))) : ctx.moveTo(X(x(t)), Y(y(t))); }
+      ctx.stroke();
+    }
+
+    // Blitzbilder bestimmen
+    const kmax = flashesSoFar();
+    const nAll = Math.floor(T / S.dt + 1e-9);
+    let minGap = Infinity;
+    for (let k = 1; k <= nAll; k++){
+      const t1 = (k - 1) * S.dt, t2 = k * S.dt;
+      minGap = Math.min(minGap, Math.hypot(x(t2) - x(t1), y(t2) - y(t1)) * sc);
+    }
+    const r = Math.max(3.5, Math.min(8, minGap * 0.45));
+    ghosts = [];
+    for (let k = 0; k <= kmax; k++){
+      const tk = k * S.dt;
+      ghosts.push({k, x: X(x(tk)), y: Y(y(tk)), t: tk});
+    }
+
+    // Projektionen auf die Achsen
+    if (S.proj){
+      ctx.fillStyle = "rgba(251,191,36,0.75)";
+      for (const gh of ghosts){
+        ctx.beginPath(); ctx.arc(gh.x, gy, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ox, gh.y, 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Pfeile
+    const vmax = Math.max(S.v0, Math.hypot(vx0(), vyImpact()), 0.1);
+    const pxPerMs = Math.min(70, (gy - TOP) * 0.2) / vmax;
+    const pxPerMs2 = Math.min(3.5, (gy - TOP) * 0.12 / 24.79);   // fester Maßstab für alle Ortsfaktoren
+    for (const gh of ghosts){
+      if (S.comp){
+        arrow(ctx, gh.x, gh.y, gh.x + vx() * pxPerMs, gh.y, COL.vx, 1.8);
+        arrow(ctx, gh.x, gh.y, gh.x, gh.y - vy(gh.t) * pxPerMs, COL.vy, 1.8);
+        if (S.vec){
+          ctx.setLineDash([2, 3]); ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(gh.x + vx() * pxPerMs, gh.y); ctx.lineTo(gh.x + vx() * pxPerMs, gh.y - vy(gh.t) * pxPerMs);
+          ctx.lineTo(gh.x, gh.y - vy(gh.t) * pxPerMs);
+          ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
+      if (S.vec) arrow(ctx, gh.x, gh.y, gh.x + vx() * pxPerMs, gh.y - vy(gh.t) * pxPerMs, COL.v, 2.2);
+      if (S.acc) arrow(ctx, gh.x, gh.y, gh.x, gh.y - ay() * pxPerMs2, COL.a, 2);
+    }
+
+    // Blitzbilder (gleich hell wie bei echter Stroboskopaufnahme)
+    ctx.save();
+    ctx.shadowColor = "rgba(251,191,36,0.8)"; ctx.shadowBlur = 10;
+    for (const gh of ghosts){
+      ctx.fillStyle = S.selected === gh.k ? "#ffffff" : COL.ball;
+      ctx.beginPath(); ctx.arc(gh.x, gh.y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Bildnummern: auf der Außenseite der Bahn (links der Bewegungsrichtung)
+    if (S.labels && minGap >= 13){
+      ctx.font = "11px -apple-system, system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (const gh of ghosts){
+        const ux = vx(), uy = vy(gh.t), n = Math.hypot(ux, uy);
+        let nx, ny;
+        if (n < 1e-9){ nx = 0; ny = -1; } else { nx = -uy / n; ny = -ux / n; }   // Normale in Bildschirmkoordinaten
+        const d = r + 9;
+        ctx.fillText(String(gh.k), gh.x + nx * d, gh.y + ny * d);
+      }
+    }
+
+    // aktueller Körper (zwischen den Blitzen nur als Umriss)
+    const tc = Math.min(S.t, T);
+    if (S.running || Math.abs(tc - kmax * S.dt) > 1e-6){
+      const px = X(x(tc)), py = Y(Math.max(y(tc), 0));
+      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Auswahl: Ablesehilfe
+    const sel = ghosts.find(gh => gh.k === S.selected);
+    if (sel){
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ox, sel.y); ctx.lineTo(sel.x, sel.y); ctx.lineTo(sel.x, gy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sel.x, sel.y, r + 4, 0, Math.PI * 2); ctx.stroke();
+
+      const lines = ["Bild " + sel.k, "t = " + fmt(sel.t, 2) + " s", "x = " + fmt(x(sel.t), 2) + " m", "y = " + fmt(y(sel.t), 2) + " m"];
+      if (S.vec || S.comp){
+        lines.push("v_x = " + fmt(vx(), 2) + " m/s", "v_y = " + fmt(vy(sel.t), 2) + " m/s", "v = " + fmt(vAbs(sel.t), 2) + " m/s");
+      }
+      if (S.acc) lines.push("a_x = " + fmt(ax(), 2) + " m/s²", "a_y = " + fmt(ay(), 2) + " m/s²");
+      ctx.font = "13px -apple-system, system-ui, sans-serif";
+      const bw = Math.max(...lines.map(s => richWidth(ctx, s))) + 20, bh = lines.length * 18 + 12;
+      let bx = sel.x + r + 12, by = sel.y - bh / 2;
+      if (bx + bw > W - 6) bx = sel.x - r - 12 - bw;
+      if (bx < 6) bx = 6;
+      by = Math.max(6, Math.min(gy - bh - 6, by));
+      ctx.fillStyle = "rgba(15,23,42,0.92)"; ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1;
+      roundRect(ctx, bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      lines.forEach((s, i) => fillRich(ctx, s, bx + 10, by + 8 + i * 18));
+    }
+
+    // Info oben rechts
+    ctx.font = "12px -apple-system, system-ui, sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "top";
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.fillText("Blitzabstand Δt = " + fmt(S.dt, 2) + " s", W - 12, 8);
+    let ly = 26;
+    if (S.vec){ ctx.fillStyle = COL.v; fillRich(ctx, "Geschwindigkeit v", W - 12, ly); ly += 16; }
+    if (S.comp){ ctx.fillStyle = COL.vx; fillRich(ctx, "Komponente v_x", W - 12, ly); ly += 16;
+                 ctx.fillStyle = COL.vy; fillRich(ctx, "Komponente v_y", W - 12, ly); ly += 16; }
+    if (S.acc){ ctx.fillStyle = COL.a; fillRich(ctx, "Beschleunigung a", W - 12, ly); }
+  }
+
+  // ---------- Diagramme ----------
+  const charts = {
+    x:  {cv: document.getElementById("chartX"),  label: "x in m",       f: t => x(t)},
+    y:  {cv: document.getElementById("chartY"),  label: "y in m",       f: t => y(t)},
+    vx: {cv: document.getElementById("chartVx"), label: "v_x in m/s",   f: () => vx()},
+    vy: {cv: document.getElementById("chartVy"), label: "v_y in m/s",   f: t => vy(t)},
+    ax: {cv: document.getElementById("chartAx"), label: "a_x in m/s²",  f: () => ax()},
+    ay: {cv: document.getElementById("chartAy"), label: "a_y in m/s²",  f: () => ay()}
+  };
+  function chartRange(kind){
+    const T = tEnd();
+    // v_x und v_y bzw. a_x und a_y mit gleicher Skala, damit die Werte direkt vergleichbar sind
+    const vTop = Math.max(vx0(), vy0(), 0.5) * 1.05, vBot = Math.min(0, vyImpact(), vx0());
+    switch (kind){
+      case "x":  return [Math.min(0, x(T)), Math.max(x(T), 0.5)];
+      case "y":  return [0, Math.max(peak(cur()).y, 0.5)];
+      case "vx": case "vy": return [vBot, vTop];
+      default:   return [-S.g, S.g * 0.25];
+    }
+  }
+  function drawChart(kind){
+    const c = charts[kind];
+    const {ctx, W, H} = prep(c.cv);
+    const T = tEnd();
+    const L = 46, R = 14, TOP = 28, B = 30;
+    const tStep = niceStep(Math.max(T, 0.5), 5), tMax = Math.max(tStep, Math.ceil((T - 1e-9) / tStep) * tStep);
+    let [yMin, yMax] = chartRange(kind);
+    const yStep = niceStep(yMax - yMin, 4);
+    yMin = Math.floor(yMin / yStep + 1e-9) * yStep; yMax = Math.ceil(yMax / yStep - 1e-9) * yStep;
+    if (yMax - yMin < 1e-9) yMax = yMin + yStep;
+    const X = t => L + (t / tMax) * (W - L - R);
+    const Y = val => TOP + (yMax - val) / (yMax - yMin) * (H - TOP - B);
+
+    ctx.font = "11px -apple-system, system-ui, sans-serif";
+    ctx.lineWidth = 1;
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    const yd = decimalsFor(yStep);
+    for (let val = yMin; val <= yMax + 1e-9; val += yStep){
+      ctx.strokeStyle = Math.abs(val) < 1e-9 ? "#9ca3af" : "#eef0f3";
+      ctx.beginPath(); ctx.moveTo(L, Y(val)); ctx.lineTo(W - R, Y(val)); ctx.stroke();
+      ctx.fillStyle = "#6b7280"; ctx.fillText(fmt(val, yd), L - 6, Y(val));
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    const td = decimalsFor(tStep);
+    for (let t = 0; t <= tMax + 1e-9; t += tStep){
+      ctx.strokeStyle = "#eef0f3";
+      ctx.beginPath(); ctx.moveTo(X(t), TOP); ctx.lineTo(X(t), H - B); ctx.stroke();
+      ctx.fillStyle = "#6b7280"; ctx.fillText(fmt(t, td), X(t), H - B + 6);
+    }
+    ctx.strokeStyle = "#9ca3af";
+    ctx.beginPath(); ctx.moveTo(L, TOP); ctx.lineTo(L, H - B); ctx.stroke();
+    ctx.fillStyle = "#374151"; ctx.font = "12px -apple-system, system-ui, sans-serif";
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    fillRich(ctx, c.label, 8, 8);
+    ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    ctx.fillText("t in s", W - R, H - 2);
+    if (T <= 0) return;
+
+    const tc = Math.min(S.t, T);
+    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    const N = 200;
+    for (let i = 0; i <= N; i++){
+      const t = tc * i / N, px = X(t), py = Y(c.f(t));
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+    const kmax = flashesSoFar();
+    for (let k = 0; k <= kmax; k++){
+      const t = k * S.dt, isSel = S.selected === k;
+      ctx.fillStyle = isSel ? "#f59e0b" : "#ffffff";
+      ctx.strokeStyle = isSel ? "#b45309" : "#2563eb"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(X(t), Y(c.f(t)), isSel ? 5.5 : 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  // ---------- Tabelle & Ergebnisse ----------
+  const tableEl = document.getElementById("table");
+  let tableKey = "";
+  function updateTable(){
+    if (!S.table) return;
+    const kmax = tEnd() > 0 ? flashesSoFar() : -1;
+    const showV = S.vec || S.comp;
+    const key = [kmax, showV, S.acc, S.selected, S.dt, S.v0, S.alpha, S.h0, S.g].join("|");
+    if (key === tableKey) return;
+    tableKey = key;
+    let html = "<thead><tr><th>Bild</th><th>t in s</th><th>x in m</th><th>y in m</th>" +
+      (showV ? "<th>v<sub>x</sub> in m/s</th><th>v<sub>y</sub> in m/s</th><th>v in m/s</th>" : "") +
+      (S.acc ? "<th>a<sub>y</sub> in m/s²</th>" : "") + "</tr></thead><tbody>";
+    for (let k = 0; k <= kmax; k++){
+      const t = k * S.dt;
+      html += '<tr data-k="' + k + '"' + (S.selected === k ? ' class="sel"' : "") + "><td>" + k + "</td><td>" + fmt(t, 2) +
+              "</td><td>" + fmt(x(t), 2) + "</td><td>" + fmt(y(t), 2) + "</td>" +
+              (showV ? "<td>" + fmt(vx(), 2) + "</td><td>" + fmt(vy(t), 2) + "</td><td>" + fmt(vAbs(t), 2) + "</td>" : "") +
+              (S.acc ? "<td>" + fmt(ay(), 2) + "</td>" : "") + "</tr>";
+    }
+    if (kmax < 0) html += '<tr><td colspan="8" style="text-align:left;color:#6b7280">Noch keine Blitzbilder.</td></tr>';
+    tableEl.innerHTML = html + "</tbody>";
+    const selRow = tableEl.querySelector("tr.sel");
+    if (selRow) selRow.scrollIntoView({block: "nearest"});
+  }
+  tableEl.addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-k]");
+    if (!tr) return;
+    const k = +tr.dataset.k;
+    S.selected = S.selected === k ? null : k; dirty = true;
+  });
+
+  function updateResults(){
+    const el = document.getElementById("results");
+    const T = tEnd();
+    if (T <= 0){ el.innerHTML = ""; return; }
+    const pk = peak(cur());
+    const vyE = vyImpact(), vE = Math.hypot(vx0(), vyE);
+    const angE = Math.atan2(-vyE, vx0()) * 180 / Math.PI;
+    const items = [
+      ["v<sub>x0</sub> = v₀·cos α", fmt(vx0(), 2) + " m/s"],
+      ["v<sub>y0</sub> = v₀·sin α", fmt(vy0(), 2) + " m/s"],
+      ["Steigzeit t<sub>S</sub> = v<sub>y0</sub>/g", fmt(pk.t, 2) + " s"],
+      ["Scheitelhöhe y<sub>S</sub>", fmt(pk.y, 2) + " m"],
+      ["Scheitel bei x<sub>S</sub>", fmt(pk.x, 2) + " m"],
+      ["Flugzeit t<sub>W</sub>", fmt(T, 2) + " s"],
+      ["Wurfweite x<sub>W</sub> = v<sub>x0</sub>·t<sub>W</sub>", fmt(vx0() * T, 2) + " m"],
+      ["Auftreffgeschwindigkeit v", fmt(vE, 2) + " m/s"],
+      ["Auftreffwinkel zum Boden", fmt(angE, 1) + "°"]
+    ];
+    el.innerHTML = items.map(([k, val]) => '<div class="res"><div class="k">' + k + '</div><div class="v">' + val + "</div></div>").join("");
+  }
+
+  // ---------- Bedienung ----------
+  const $ = id => document.getElementById(id);
+  const btnPlay = $("btnPlay");
+  function setRunning(on){
+    S.running = on;
+    btnPlay.textContent = on ? "❚❚ Pause" : "▶ Start";
+  }
+  function reset(){
+    S.t = 0; S.selected = null; setRunning(false); dirty = true;
+  }
+  btnPlay.addEventListener("click", () => {
+    if (tEnd() <= 0) return;
+    if (!S.running && S.t >= tEnd() - 1e-9){ S.t = 0; S.selected = null; }
+    setRunning(!S.running); lastTs = null; dirty = true;
+  });
+  $("btnStep").addEventListener("click", () => {
+    const T = tEnd(); if (T <= 0) return;
+    setRunning(false);
+    if (S.t >= T - 1e-9){ S.t = 0; S.selected = null; dirty = true; return; }
+    const k = Math.floor(S.t / S.dt + 1e-9) + 1;
+    S.t = Math.min(k * S.dt, T); dirty = true;
+  });
+  $("btnReset").addEventListener("click", reset);
+
+  // Vergleichsbahnen
+  function keptLabel(P){
+    let s = "α = " + fmt(P.alpha, 0) + "°";
+    const c = cur();
+    if (P.v0 !== c.v0) s += ", v₀ = " + fmt(P.v0, 1);
+    if (P.h0 !== c.h0) s += ", y₀ = " + fmt(P.h0, 1);
+    if (P.g !== c.g) s += ", g = " + fmt(P.g, 2);
+    return s;
+  }
+  $("btnKeep").addEventListener("click", () => {
+    const c = cur();
+    if (flightTime(c) <= 0) return;
+    if (kept.some(P => P.v0 === c.v0 && P.alpha === c.alpha && P.h0 === c.h0 && P.g === c.g)) return;
+    kept.push(c);
+    if (kept.length > 8) kept.shift();
+    updateKeepUi(); dirty = true;
+  });
+  $("btnClear").addEventListener("click", () => { kept = []; updateKeepUi(); dirty = true; });
+  function updateKeepUi(){
+    $("btnClear").disabled = kept.length === 0;
+    $("keepHint").textContent = kept.length
+      ? kept.length + (kept.length === 1 ? " Bahn" : " Bahnen") + " gemerkt (gestrichelt)."
+      : "Zum Vergleich verschiedener Winkel: Bahn merken, dann α ändern.";
+  }
+
+  function readParams(){
+    S.v0 = +$("v0").value; S.alpha = +$("alpha").value; S.h0 = +$("h0").value;
+    S.g = +$("g").value; S.dt = +$("dt").value;
+    $("v0Out").textContent = fmt(S.v0, 1) + " m/s";
+    $("alphaOut").textContent = fmt(S.alpha, 0) + "°";
+    $("h0Out").textContent = fmt(S.h0, 1) + " m";
+    updateResults();
+  }
+  ["v0", "alpha", "h0", "g", "dt"].forEach(id => $(id).addEventListener("input", () => { readParams(); reset(); }));
+  $("speed").addEventListener("input", () => { S.speed = +$("speed").value; });
+
+  const toggles = {optPath: "path", optLabels: "labels", optProj: "proj", optVec: "vec", optComp: "comp", optAcc: "acc", optTable: "table", optResults: "results"};
+  for (const [id, key] of Object.entries(toggles)){
+    $(id).addEventListener("change", () => {
+      S[key] = $(id).checked;
+      $("tableCard").classList.toggle("hidden", !S.table);
+      $("resultsCard").classList.toggle("hidden", !S.results);
+      tableKey = ""; dirty = true;
+    });
+  }
+
+  // Blitzbild antippen
+  sceneCv.addEventListener("pointerdown", e => {
+    const rect = sceneCv.getBoundingClientRect();
+    const px = e.clientX - rect.left, py = e.clientY - rect.top;
+    let best = null, bd = 26;
+    for (const gh of ghosts){
+      const d = Math.hypot(gh.x - px, gh.y - py);
+      if (d < bd){ bd = d; best = gh.k; }
+    }
+    S.selected = best === S.selected ? null : best; dirty = true;
+  });
+
+  // ---------- Animation ----------
+  let lastTs = null;
+  function frame(ts){
+    if (S.running){
+      if (lastTs !== null){
+        const T = tEnd();
+        S.t += Math.min(0.1, (ts - lastTs) / 1000) * S.speed;
+        if (S.t >= T){ S.t = T; setRunning(false); }
+      }
+      lastTs = ts; dirty = true;
+    } else lastTs = null;
+
+    if (dirty){
+      dirty = false;
+      $("clock").textContent = fmt(Math.min(S.t, tEnd()), 2);
+      drawScene();
+      for (const kind in charts) drawChart(kind);
+      updateTable();
+    }
+    requestAnimationFrame(frame);
+  }
+  new ResizeObserver(() => { dirty = true; }).observe(document.body);
+  window.addEventListener("orientationchange", () => { dirty = true; });
+
+  readParams();
+  updateKeepUi();
+  requestAnimationFrame(frame);
+
+  // ---------- Offline-Betrieb (nur wenn über einen Webserver geladen) ----------
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
