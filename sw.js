@@ -1,6 +1,6 @@
 // Service Worker: speichert die Simulation für den Offline-Betrieb.
 // Nach jeder Änderung an index.html die Versionsnummer erhöhen, damit die iPads die neue Fassung laden.
-const CACHE = "schraeger-wurf-v1";
+const CACHE = "schraeger-wurf-v2";
 const FILES = [
   "./",
   "./index.html",

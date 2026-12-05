@@ -8,6 +8,15 @@ Ortsfaktor g und Blitzabstand Δt. Die Diagramme sind nach horizontaler Bewegung
 Mit „Bahn merken“ bleiben bis zu acht Bahnen gestrichelt zum Vergleich stehen
 (z. B. 30°, 45° und 60° bei gleichem v₀).
 
+### Luftwiderstand
+
+Über „Luftwiderstand (roter Ball) – Körper“ wird zusätzlich die Bewegung mit Luftwiderstand
+(F = ½·c_w·ρ·A·v², c_w = 0,45) im selben Bild gezeigt: **gelber Ball ohne, roter Ball mit
+Luftwiderstand**. Zur Auswahl stehen Körper von stark gebremst (Strandball, Tischtennisball)
+bis kaum gebremst (Kugelstoßkugel). Die Bahn wird numerisch berechnet (Runge-Kutta, Schrittweite 2 ms).
+Diagramme, Messwerttabelle und Ergebnisse zeigen beide Bewegungen. Die Luftdichte hängt vom
+gewählten Himmelskörper ab (Mond: keine Luft → beide Bahnen gleich).
+
 ## Veröffentlichen mit GitHub Pages
 
 1. Neues öffentliches Repository auf github.com anlegen, z. B. `schraeger-wurf`.

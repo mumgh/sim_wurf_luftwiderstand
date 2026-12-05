@@ -67,7 +67,11 @@
 
   table{border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:14px}
   th,td{padding:5px 8px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
-  th{color:var(--muted); font-weight:600; position:sticky; top:0; background:#fff}
+  th{color:var(--muted); font-weight:600; background:#fff}
+  thead{position:sticky; top:0; z-index:1}
+  th.grp{text-align:center}
+  th.i.grp{color:#b45309} th.d{color:#dc2626} td.d{color:#b91c1c}
+  th.first,td.first{border-left:2px solid var(--line)}
   td:first-child,th:first-child{text-align:left}
   tr.sel td{background:#fef3c7}
   .tablewrap{max-height:260px; overflow:auto}
@@ -75,6 +79,13 @@
   .res{background:#f9fafb; border-radius:10px; padding:8px 10px}
   .res .k{font-size:12px; color:var(--muted)}
   .res .v{font-size:17px; font-weight:650; font-variant-numeric:tabular-nums}
+  .results h3{grid-column:1/-1; margin:6px 0 0; font-size:14px; font-weight:650}
+  .results h3.i{color:#b45309} .results h3.d{color:#dc2626}
+  .res small{font-size:13px; color:var(--muted); font-weight:500}
+  .field.wide{grid-column:1/-1}
+  .field .info{font-size:12.5px; color:var(--muted)}
+  .legend{grid-column:1/-1; display:flex; gap:18px; font-size:13px; font-weight:600; padding:0 4px}
+  .legend .li{color:#d97706} .legend .ld{color:#dc2626}
   .formula{font-size:13px; color:var(--muted); margin-top:8px; line-height:1.7}
   .hidden{display:none}
 
@@ -92,7 +103,7 @@
 <body>
 <header>
   <h1>Schräger Wurf – Stroboskopaufnahme</h1>
-  <span class="sub">x nach rechts, y nach oben positiv · Luftwiderstand vernachlässigt · Bild antippen zum Ablesen</span>
+  <span class="sub">x nach rechts, y nach oben positiv · gelber Ball ohne, roter Ball mit Luftwiderstand · Bild antippen zum Ablesen</span>
 </header>
 
 <main>
@@ -123,11 +134,11 @@
         <label class="field">
           <span>Ortsfaktor g</span>
           <select id="g">
-            <option value="9.81" selected>Erde – 9,81 m/s²</option>
-            <option value="1.62">Mond – 1,62 m/s²</option>
-            <option value="3.71">Mars – 3,71 m/s²</option>
-            <option value="24.79">Jupiter – 24,79 m/s²</option>
-            <option value="10">Rechenwert – 10 m/s²</option>
+            <option value="9.81" data-rho="1.2" selected>Erde – 9,81 m/s²</option>
+            <option value="1.62" data-rho="0">Mond – 1,62 m/s²</option>
+            <option value="3.71" data-rho="0.02">Mars – 3,71 m/s²</option>
+            <option value="24.79" data-rho="0.16">Jupiter – 24,79 m/s²</option>
+            <option value="10" data-rho="1.2">Rechenwert – 10 m/s²</option>
           </select>
         </label>
         <label class="field">
@@ -150,6 +161,19 @@
             <option value="1">Echtzeit 1×</option>
           </select>
         </label>
+        <label class="field wide">
+          <span>Luftwiderstand (roter Ball) – Körper</span>
+          <select id="body">
+            <option value="0">aus</option>
+            <option value="1">Strandball – sehr stark gebremst</option>
+            <option value="2">Tischtennisball – stark gebremst</option>
+            <option value="3">Volleyball</option>
+            <option value="4" selected>Fußball</option>
+            <option value="5">Tennisball</option>
+            <option value="6">Kugelstoßkugel – kaum gebremst</option>
+          </select>
+          <span class="info" id="bodyInfo"></span>
+        </label>
       </div>
 
       <div class="toggles">
@@ -171,8 +195,9 @@
     </div>
 
     <div class="charts">
-      <div class="colhead"><b>Horizontal (x)</b> – gleichförmige Bewegung</div>
-      <div class="colhead"><b>Vertikal (y)</b> – senkrechter Wurf</div>
+      <div class="legend"><span class="li">━ ohne Luftwiderstand</span><span class="ld" id="legendD">━ mit Luftwiderstand</span></div>
+      <div class="colhead"><b>Horizontal (x)</b> – <span id="colX">gleichförmige Bewegung</span></div>
+      <div class="colhead"><b>Vertikal (y)</b> – <span id="colY">senkrechter Wurf</span></div>
       <div class="card chart"><canvas id="chartX"></canvas></div>
       <div class="card chart"><canvas id="chartY"></canvas></div>
       <div class="card chart"><canvas id="chartVx"></canvas></div>
@@ -193,7 +218,11 @@
         v<sub>x0</sub> = v₀·cos α &nbsp;·&nbsp; v<sub>y0</sub> = v₀·sin α<br>
         x(t) = v<sub>x0</sub>·t &nbsp;·&nbsp; v<sub>x</sub>(t) = v<sub>x0</sub> &nbsp;·&nbsp; a<sub>x</sub>(t) = 0<br>
         y(t) = y₀ + v<sub>y0</sub>·t − ½·g·t² &nbsp;·&nbsp; v<sub>y</sub>(t) = v<sub>y0</sub> − g·t &nbsp;·&nbsp; a<sub>y</sub>(t) = −g<br>
-        Bahnkurve: y(x) = y₀ + tan α · x − g / (2·v₀²·cos²α) · x²
+        Bahnkurve: y(x) = y₀ + tan α · x − g / (2·v₀²·cos²α) · x²<br>
+        <b style="color:#dc2626">Mit Luftwiderstand:</b> F<sub>L</sub> = ½·c<sub>w</sub>·ρ·A·v² entgegen der Bewegungsrichtung
+        &nbsp;⇒&nbsp; a<sub>x</sub> = −k·v·v<sub>x</sub> &nbsp;·&nbsp; a<sub>y</sub> = −g − k·v·v<sub>y</sub>
+        &nbsp;mit&nbsp; k = c<sub>w</sub>·ρ·A / (2m), v = √(v<sub>x</sub>² + v<sub>y</sub>²)<br>
+        Diese Gleichungen haben keine geschlossene Lösung; die Bahn wird schrittweise (Runge-Kutta, Schrittweite 2 ms) berechnet.
       </div>
     </div>
   </section>
@@ -206,9 +235,10 @@
   // ---------- Zustand ----------
   const S = {
     v0: 15, alpha: 45, h0: 0, g: 9.81, dt: 0.2, speed: 0.5,
+    body: 4, rho: 1.2,       // Körper für den Luftwiderstand (0 = aus), Luftdichte in kg/m³
     t: 0, running: false,
     path: true, labels: true, proj: false, vec: false, comp: false, acc: false, table: false, results: false,
-    selected: null
+    selected: null, selSeries: "i"   // gewähltes Blitzbild und Ball ("i" gelb / "d" rot)
   };
   let kept = [];            // gemerkte Bahnen zum Vergleich
   let ghosts = [];          // Bildschirmpositionen der Blitzbilder für das Antippen
@@ -236,7 +266,86 @@
   }
   const posAt = (P, t) => { const c = comps(P); return {x: c.vx * t, y: P.h0 + c.vy * t - 0.5 * P.g * t * t}; };
 
-  const cur = () => ({v0: S.v0, alpha: S.alpha, h0: S.h0, g: S.g});
+  // ---------- Luftwiderstand ----------
+  // F_L = ½·c_w·ρ·A·v²  →  a⃗ = −k·|v⃗|·v⃗ − g·ŷ   mit  k = c_w·ρ·A / (2·m)
+  // Keine geschlossene Lösung → numerisch mit dem Runge-Kutta-Verfahren (4. Ordnung).
+  const CW = 0.45;   // Kugel
+  const BODIES = [
+    null,                                            // aus
+    {name: "Strandball",      m: 0.10,   d: 0.40},
+    {name: "Tischtennisball", m: 0.0027, d: 0.040},
+    {name: "Volleyball",      m: 0.27,   d: 0.21},
+    {name: "Fußball",         m: 0.43,   d: 0.22},
+    {name: "Tennisball",      m: 0.058,  d: 0.067},
+    {name: "Kugelstoßkugel",  m: 7.26,   d: 0.12}
+  ];
+  function kFor(body, rho){
+    const B = BODIES[body]; if (!B) return 0;
+    return CW * rho * (Math.PI * B.d * B.d / 4) / (2 * B.m);
+  }
+  const DRAG_H = 0.002;
+  const simCache = new Map();
+  function dragSim(P){
+    const key = [P.v0, P.alpha, P.h0, P.g, P.k].join("|");
+    const hit = simCache.get(key); if (hit) return hit;
+    const c = comps(P), g = P.g, k = P.k, h = DRAG_H;
+    const accel = (u, w) => { const v = Math.hypot(u, w); return [-k * v * u, -g - k * v * w]; };
+    const ts = [0], xs = [0], ys = [P.h0], us = [c.vx], ws = [c.vy];
+    let T = 0;
+    if (c.vy > 0 || P.h0 > 0){
+      let X = 0, Y = P.h0, U = c.vx, W = c.vy, i = 0;
+      while (i * h < 600){
+        const [a1x, a1y] = accel(U, W);
+        const u2 = U + a1x * h / 2, w2 = W + a1y * h / 2, [a2x, a2y] = accel(u2, w2);
+        const u3 = U + a2x * h / 2, w3 = W + a2y * h / 2, [a3x, a3y] = accel(u3, w3);
+        const u4 = U + a3x * h,     w4 = W + a3y * h,     [a4x, a4y] = accel(u4, w4);
+        const nX = X + h * (U + 2 * u2 + 2 * u3 + u4) / 6;
+        const nY = Y + h * (W + 2 * w2 + 2 * w3 + w4) / 6;
+        const nU = U + h * (a1x + 2 * a2x + 2 * a3x + a4x) / 6;
+        const nW = W + h * (a1y + 2 * a2y + 2 * a3y + a4y) / 6;
+        if (nY <= 0){                        // Aufprall: linear auf y = 0 interpolieren
+          const f = Y / (Y - nY);
+          T = (i + f) * h;
+          ts.push(T); xs.push(X + f * (nX - X)); ys.push(0); us.push(U + f * (nU - U)); ws.push(W + f * (nW - W));
+          break;
+        }
+        i++; X = nX; Y = nY; U = nU; W = nW;
+        ts.push(i * h); xs.push(X); ys.push(Y); us.push(U); ws.push(W);
+      }
+      if (T === 0) T = ts[ts.length - 1];
+    }
+    const n = ts.length;
+    function at(t){
+      t = Math.max(0, Math.min(t, T));
+      let px, py, pu, pw;
+      if (n < 2){ px = xs[0]; py = ys[0]; pu = us[0]; pw = ws[0]; }
+      else {
+        const j = Math.min(Math.floor(t / h), n - 2);
+        const f = Math.max(0, Math.min(1, (t - ts[j]) / (ts[j + 1] - ts[j])));
+        px = xs[j] + f * (xs[j + 1] - xs[j]); py = ys[j] + f * (ys[j + 1] - ys[j]);
+        pu = us[j] + f * (us[j + 1] - us[j]); pw = ws[j] + f * (ws[j + 1] - ws[j]);
+      }
+      const [ax_, ay_] = accel(pu, pw);
+      return {x: px, y: py, vx: pu, vy: pw, ax: ax_, ay: ay_};
+    }
+    let iP = 0, vyMin = Infinity, vyMax = -Infinity, axMin = 0, ayMin = Infinity, ayMax = -Infinity, aMax = 0;
+    for (let j = 0; j < n; j++){
+      if (ys[j] > ys[iP]) iP = j;
+      vyMin = Math.min(vyMin, ws[j]); vyMax = Math.max(vyMax, ws[j]);
+      const [ax_, ay_] = accel(us[j], ws[j]);
+      axMin = Math.min(axMin, ax_); ayMin = Math.min(ayMin, ay_); ayMax = Math.max(ayMax, ay_);
+      aMax = Math.max(aMax, Math.hypot(ax_, ay_));
+    }
+    const sim = {T, at, xEnd: xs[n - 1], peak: {t: ts[iP], x: xs[iP], y: ys[iP]},
+                 vyMin, vyMax, axMin, ayMin, ayMax, aMax, vEnd: {vx: us[n - 1], vy: ws[n - 1]}};
+    if (simCache.size > 40) simCache.clear();
+    simCache.set(key, sim);
+    return sim;
+  }
+
+  const cur = () => ({v0: S.v0, alpha: S.alpha, h0: S.h0, g: S.g, body: S.body, k: kFor(S.body, S.rho)});
+  const dragOn = () => S.body > 0;
+  const D = () => dragSim(cur());
   const vx0 = () => comps(cur()).vx;
   const vy0 = () => comps(cur()).vy;
   const x  = t => vx0() * t;
@@ -246,9 +355,12 @@
   const vAbs = t => Math.hypot(vx(), vy(t));
   const ax = () => 0;
   const ay = () => -S.g;
-  const tEnd = () => flightTime(cur());
+  const tI = () => flightTime(cur());                 // Flugzeit ohne Luftwiderstand
+  const tD = () => dragOn() ? D().T : 0;              // Flugzeit mit Luftwiderstand
+  const tEnd = () => Math.max(tI(), tD());
+  const idealAt = t => ({x: x(t), y: y(t), vx: vx(), vy: vy(t), ax: ax(), ay: ay()});
   const vyImpact = () => -Math.sqrt(Math.max(0, vy0() * vy0() + 2 * S.g * S.h0));
-  const flashesSoFar = () => Math.floor(Math.min(S.t, tEnd()) / S.dt + 1e-9);   // höchster Index
+  const flashes = T => Math.floor(Math.min(S.t, T) / S.dt + 1e-9);   // höchster Index bis zur Landung
 
   // ---------- Hilfen ----------
   function fmt(v, d){
@@ -327,8 +439,20 @@
 
   const COL = {
     v: "rgba(56,189,248,0.95)", vx: "rgba(74,222,128,0.95)", vy: "rgba(251,146,60,0.95)",
-    a: "rgba(244,114,182,0.95)", ball: "#fbbf24"
+    a: "rgba(244,114,182,0.95)", ball: "#fbbf24", ballD: "#ef4444",
+    lineI: "#d97706", lineD: "#dc2626"
   };
+  // Beide Bälle mit gleicher Schnittstelle: at(t) → {x, y, vx, vy, ax, ay}
+  function seriesList(){
+    const L = [{id: "i", T: tI(), at: idealAt, ball: COL.ball, glow: "rgba(251,191,36,0.8)",
+                path: "rgba(251,191,36,0.35)", label: "rgba(255,255,255,0.65)", name: "ohne Luftwiderstand"}];
+    if (dragOn()){
+      const sim = D();
+      L.push({id: "d", T: sim.T, at: sim.at, sim, ball: COL.ballD, glow: "rgba(239,68,68,0.85)",
+              path: "rgba(248,113,113,0.5)", label: "rgba(252,165,165,0.85)", name: "mit Luftwiderstand"});
+    }
+    return L;
+  }
 
   // ---------- Szene (Stroboskop) ----------
   const sceneCv = document.getElementById("scene");
@@ -344,6 +468,7 @@
       const tf = flightTime(P);
       xMax = Math.max(xMax, comps(P).vx * tf);
       yMax = Math.max(yMax, peak(P).y, P.h0);
+      if (P.body > 0){ const sim = dragSim(P); xMax = Math.max(xMax, sim.xEnd); yMax = Math.max(yMax, sim.peak.y); }
     }
     const PADX = 18;
     const sc = Math.min((W - L - R - PADX) / Math.max(xMax, 0.5), (gy - TOP) / (Math.max(yMax, 0.5) * 1.08));
@@ -402,7 +527,15 @@
       ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(203,213,225,0.55)"; ctx.lineWidth = 1.5;
       ctx.beginPath();
       for (let i = 0; i <= 120; i++){ const p = posAt(P, tf * i / 120); i ? ctx.lineTo(X(p.x), Y(p.y)) : ctx.moveTo(X(p.x), Y(p.y)); }
-      ctx.stroke(); ctx.setLineDash([]);
+      ctx.stroke();
+      if (P.body > 0){
+        const sim = dragSim(P);
+        ctx.strokeStyle = "rgba(248,113,113,0.5)";
+        ctx.beginPath();
+        for (let i = 0; i <= 120; i++){ const p = sim.at(sim.T * i / 120); i ? ctx.lineTo(X(p.x), Y(p.y)) : ctx.moveTo(X(p.x), Y(p.y)); }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
       const pk = peak(P);
       ctx.fillStyle = "rgba(203,213,225,0.8)"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
       ctx.fillText(keptLabel(P), X(pk.x), Y(pk.y) - 4);
@@ -430,101 +563,131 @@
       ctx.fillText("α", x0s + (rr + 6) * Math.cos(a / 2), y0s - (rr + 6) * Math.sin(a / 2));
     }
 
-    // Bahnkurve (vollständig, dezent)
+    const SER = seriesList();
+
+    // Bahnkurven (vollständig, dezent)
     if (S.path){
-      ctx.strokeStyle = "rgba(251,191,36,0.35)"; ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let i = 0; i <= 160; i++){ const t = T * i / 160; i ? ctx.lineTo(X(x(t)), Y(y(t))) : ctx.moveTo(X(x(t)), Y(y(t))); }
-      ctx.stroke();
+      for (const s of SER){
+        if (s.T <= 0) continue;
+        ctx.strokeStyle = s.path; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i <= 200; i++){ const p = s.at(s.T * i / 200); i ? ctx.lineTo(X(p.x), Y(p.y)) : ctx.moveTo(X(p.x), Y(p.y)); }
+        ctx.stroke();
+      }
     }
 
     // Blitzbilder bestimmen
-    const kmax = flashesSoFar();
-    const nAll = Math.floor(T / S.dt + 1e-9);
     let minGap = Infinity;
-    for (let k = 1; k <= nAll; k++){
-      const t1 = (k - 1) * S.dt, t2 = k * S.dt;
-      minGap = Math.min(minGap, Math.hypot(x(t2) - x(t1), y(t2) - y(t1)) * sc);
+    ghosts = [];
+    for (const s of SER){
+      const nAll = Math.floor(s.T / S.dt + 1e-9);
+      s.minGap = Infinity;
+      let prev = s.at(0);
+      for (let k = 1; k <= nAll; k++){
+        const p = s.at(k * S.dt);
+        s.minGap = Math.min(s.minGap, Math.hypot(p.x - prev.x, p.y - prev.y) * sc);
+        prev = p;
+      }
+      minGap = Math.min(minGap, s.minGap);
+      s.kmax = flashes(s.T);
+      s.gh = [];
+      for (let k = 0; k <= s.kmax; k++){
+        const tk = k * S.dt, p = s.at(tk);
+        const gh = {k, s: s.id, x: X(p.x), y: Y(p.y), t: tk, p};
+        s.gh.push(gh); ghosts.push(gh);
+      }
     }
     const r = Math.max(3.5, Math.min(8, minGap * 0.45));
-    ghosts = [];
-    for (let k = 0; k <= kmax; k++){
-      const tk = k * S.dt;
-      ghosts.push({k, x: X(x(tk)), y: Y(y(tk)), t: tk});
-    }
 
     // Projektionen auf die Achsen
     if (S.proj){
-      ctx.fillStyle = "rgba(251,191,36,0.75)";
-      for (const gh of ghosts){
-        ctx.beginPath(); ctx.arc(gh.x, gy, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(ox, gh.y, 3.5, 0, Math.PI * 2); ctx.fill();
+      for (const s of SER){
+        ctx.fillStyle = s.id === "i" ? "rgba(251,191,36,0.75)" : "rgba(239,68,68,0.8)";
+        for (const gh of s.gh){
+          ctx.beginPath(); ctx.arc(gh.x, gy, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ox, gh.y, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
       }
     }
 
     // Pfeile
     const vmax = Math.max(S.v0, Math.hypot(vx0(), vyImpact()), 0.1);
     const pxPerMs = Math.min(70, (gy - TOP) * 0.2) / vmax;
-    const pxPerMs2 = Math.min(3.5, (gy - TOP) * 0.12 / 24.79);   // fester Maßstab für alle Ortsfaktoren
+    // fester Maßstab für alle Ortsfaktoren; nur bei sehr großer Bremsbeschleunigung verkleinert
+    const aBig = dragOn() ? D().aMax : 0;
+    const pxPerMs2 = Math.min(3.5, (gy - TOP) * 0.12 / 24.79, aBig > 0 ? (gy - TOP) * 0.3 / aBig : Infinity);
     for (const gh of ghosts){
+      const p = gh.p;
       if (S.comp){
-        arrow(ctx, gh.x, gh.y, gh.x + vx() * pxPerMs, gh.y, COL.vx, 1.8);
-        arrow(ctx, gh.x, gh.y, gh.x, gh.y - vy(gh.t) * pxPerMs, COL.vy, 1.8);
+        arrow(ctx, gh.x, gh.y, gh.x + p.vx * pxPerMs, gh.y, COL.vx, 1.8);
+        arrow(ctx, gh.x, gh.y, gh.x, gh.y - p.vy * pxPerMs, COL.vy, 1.8);
         if (S.vec){
           ctx.setLineDash([2, 3]); ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(gh.x + vx() * pxPerMs, gh.y); ctx.lineTo(gh.x + vx() * pxPerMs, gh.y - vy(gh.t) * pxPerMs);
-          ctx.lineTo(gh.x, gh.y - vy(gh.t) * pxPerMs);
+          ctx.moveTo(gh.x + p.vx * pxPerMs, gh.y); ctx.lineTo(gh.x + p.vx * pxPerMs, gh.y - p.vy * pxPerMs);
+          ctx.lineTo(gh.x, gh.y - p.vy * pxPerMs);
           ctx.stroke(); ctx.setLineDash([]);
         }
       }
-      if (S.vec) arrow(ctx, gh.x, gh.y, gh.x + vx() * pxPerMs, gh.y - vy(gh.t) * pxPerMs, COL.v, 2.2);
-      if (S.acc) arrow(ctx, gh.x, gh.y, gh.x, gh.y - ay() * pxPerMs2, COL.a, 2);
+      if (S.vec) arrow(ctx, gh.x, gh.y, gh.x + p.vx * pxPerMs, gh.y - p.vy * pxPerMs, COL.v, 2.2);
+      if (S.acc) arrow(ctx, gh.x, gh.y, gh.x + p.ax * pxPerMs2, gh.y - p.ay * pxPerMs2, COL.a, 2);
     }
 
-    // Blitzbilder (gleich hell wie bei echter Stroboskopaufnahme)
-    ctx.save();
-    ctx.shadowColor = "rgba(251,191,36,0.8)"; ctx.shadowBlur = 10;
-    for (const gh of ghosts){
-      ctx.fillStyle = S.selected === gh.k ? "#ffffff" : COL.ball;
-      ctx.beginPath(); ctx.arc(gh.x, gh.y, r, 0, Math.PI * 2); ctx.fill();
+    // Blitzbilder (gleich hell wie bei echter Stroboskopaufnahme): gelb ohne, rot mit Luftwiderstand
+    for (const s of SER){
+      ctx.save();
+      ctx.shadowColor = s.glow; ctx.shadowBlur = 10;
+      for (const gh of s.gh){
+        ctx.fillStyle = S.selected === gh.k && S.selSeries === s.id ? "#ffffff" : s.ball;
+        ctx.beginPath(); ctx.arc(gh.x, gh.y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
-    // Bildnummern: auf der Außenseite der Bahn (links der Bewegungsrichtung)
-    if (S.labels && minGap >= 13){
-      ctx.font = "11px -apple-system, system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.65)";
+    // Bildnummern: gelb außen (links der Bewegungsrichtung), rot innen
+    if (S.labels){
+      ctx.font = "11px -apple-system, system-ui, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      for (const gh of ghosts){
-        const ux = vx(), uy = vy(gh.t), n = Math.hypot(ux, uy);
-        let nx, ny;
-        if (n < 1e-9){ nx = 0; ny = -1; } else { nx = -uy / n; ny = -ux / n; }   // Normale in Bildschirmkoordinaten
-        const d = r + 9;
-        ctx.fillText(String(gh.k), gh.x + nx * d, gh.y + ny * d);
+      for (const s of SER){
+        if (s.minGap < 13) continue;
+        const side = s.id === "i" ? 1 : -1;
+        ctx.fillStyle = s.label;
+        for (const gh of s.gh){
+          const ux = gh.p.vx, uy = gh.p.vy, n = Math.hypot(ux, uy);
+          let nx, ny;
+          if (n < 1e-9){ nx = 0; ny = -1; } else { nx = -uy / n; ny = -ux / n; }   // Normale in Bildschirmkoordinaten
+          const d = r + 9;
+          ctx.fillText(String(gh.k), gh.x + side * nx * d, gh.y + side * ny * d);
+        }
       }
     }
 
-    // aktueller Körper (zwischen den Blitzen nur als Umriss)
-    const tc = Math.min(S.t, T);
-    if (S.running || Math.abs(tc - kmax * S.dt) > 1e-6){
-      const px = X(x(tc)), py = Y(Math.max(y(tc), 0));
-      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
+    // aktuelle Körper (zwischen den Blitzen nur als Umriss)
+    for (const s of SER){
+      if (s.T <= 0) continue;
+      const tc = Math.min(S.t, s.T);
+      if (S.running || Math.abs(tc - s.kmax * S.dt) > 1e-6){
+        const p = s.at(tc), px = X(p.x), py = Y(Math.max(p.y, 0));
+        ctx.strokeStyle = s.id === "i" ? "rgba(255,255,255,0.9)" : "rgba(254,202,202,0.95)"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
+      }
     }
 
     // Auswahl: Ablesehilfe
-    const sel = ghosts.find(gh => gh.k === S.selected);
+    const sel = ghosts.find(gh => gh.k === S.selected && gh.s === S.selSeries) || ghosts.find(gh => gh.k === S.selected);
     if (sel){
+      const p = sel.p, sSel = SER.find(s => s.id === sel.s);
       ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(ox, sel.y); ctx.lineTo(sel.x, sel.y); ctx.lineTo(sel.x, gy); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(sel.x, sel.y, r + 4, 0, Math.PI * 2); ctx.stroke();
 
-      const lines = ["Bild " + sel.k, "t = " + fmt(sel.t, 2) + " s", "x = " + fmt(x(sel.t), 2) + " m", "y = " + fmt(y(sel.t), 2) + " m"];
+      const lines = ["Bild " + sel.k, "t = " + fmt(sel.t, 2) + " s", "x = " + fmt(p.x, 2) + " m", "y = " + fmt(p.y, 2) + " m"];
+      if (dragOn()) lines.splice(1, 0, sSel.name);
       if (S.vec || S.comp){
-        lines.push("v_x = " + fmt(vx(), 2) + " m/s", "v_y = " + fmt(vy(sel.t), 2) + " m/s", "v = " + fmt(vAbs(sel.t), 2) + " m/s");
+        lines.push("v_x = " + fmt(p.vx, 2) + " m/s", "v_y = " + fmt(p.vy, 2) + " m/s", "v = " + fmt(Math.hypot(p.vx, p.vy), 2) + " m/s");
       }
-      if (S.acc) lines.push("a_x = " + fmt(ax(), 2) + " m/s²", "a_y = " + fmt(ay(), 2) + " m/s²");
+      if (S.acc) lines.push("a_x = " + fmt(p.ax, 2) + " m/s²", "a_y = " + fmt(p.ay, 2) + " m/s²");
       ctx.font = "13px -apple-system, system-ui, sans-serif";
       const bw = Math.max(...lines.map(s => richWidth(ctx, s))) + 20, bh = lines.length * 18 + 12;
       let bx = sel.x + r + 12, by = sel.y - bh / 2;
@@ -533,8 +696,11 @@
       by = Math.max(6, Math.min(gy - bh - 6, by));
       ctx.fillStyle = "rgba(15,23,42,0.92)"; ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1;
       roundRect(ctx, bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "top";
-      lines.forEach((s, i) => fillRich(ctx, s, bx + 10, by + 8 + i * 18));
+      ctx.textAlign = "left"; ctx.textBaseline = "top";
+      lines.forEach((s, i) => {
+        ctx.fillStyle = dragOn() && i === 1 ? sSel.ball : "#fff";
+        fillRich(ctx, s, bx + 10, by + 8 + i * 18);
+      });
     }
 
     // Info oben rechts
@@ -542,6 +708,12 @@
     ctx.fillStyle = "rgba(255,255,255,0.6)";
     ctx.fillText("Blitzabstand Δt = " + fmt(S.dt, 2) + " s", W - 12, 8);
     let ly = 26;
+    if (dragOn()){
+      for (const s of SER){
+        ctx.fillStyle = s.ball; ctx.fillText("● " + s.name, W - 12, ly); ly += 16;
+      }
+      if (S.rho === 0){ ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillText("(keine Luft – Bahnen gleich)", W - 12, ly); ly += 16; }
+    }
     if (S.vec){ ctx.fillStyle = COL.v; fillRich(ctx, "Geschwindigkeit v", W - 12, ly); ly += 16; }
     if (S.comp){ ctx.fillStyle = COL.vx; fillRich(ctx, "Komponente v_x", W - 12, ly); ly += 16;
                  ctx.fillStyle = COL.vy; fillRich(ctx, "Komponente v_y", W - 12, ly); ly += 16; }
@@ -550,31 +722,37 @@
 
   // ---------- Diagramme ----------
   const charts = {
-    x:  {cv: document.getElementById("chartX"),  label: "x in m",       f: t => x(t)},
-    y:  {cv: document.getElementById("chartY"),  label: "y in m",       f: t => y(t)},
-    vx: {cv: document.getElementById("chartVx"), label: "v_x in m/s",   f: () => vx()},
-    vy: {cv: document.getElementById("chartVy"), label: "v_y in m/s",   f: t => vy(t)},
-    ax: {cv: document.getElementById("chartAx"), label: "a_x in m/s²",  f: () => ax()},
-    ay: {cv: document.getElementById("chartAy"), label: "a_y in m/s²",  f: () => ay()}
+    x:  {cv: document.getElementById("chartX"),  label: "x in m",       f: t => x(t),  d: p => p.x},
+    y:  {cv: document.getElementById("chartY"),  label: "y in m",       f: t => y(t),  d: p => p.y},
+    vx: {cv: document.getElementById("chartVx"), label: "v_x in m/s",   f: () => vx(), d: p => p.vx},
+    vy: {cv: document.getElementById("chartVy"), label: "v_y in m/s",   f: t => vy(t), d: p => p.vy},
+    ax: {cv: document.getElementById("chartAx"), label: "a_x in m/s²",  f: () => ax(), d: p => p.ax},
+    ay: {cv: document.getElementById("chartAy"), label: "a_y in m/s²",  f: () => ay(), d: p => p.ay}
   };
-  function chartRange(kind){
-    const T = tEnd();
+  function chartRange(kind, sim){
+    const TI = tI();
     // v_x und v_y bzw. a_x und a_y mit gleicher Skala, damit die Werte direkt vergleichbar sind
-    const vTop = Math.max(vx0(), vy0(), 0.5) * 1.05, vBot = Math.min(0, vyImpact(), vx0());
+    let vTop = Math.max(vx0(), vy0(), 0.5), vBot = Math.min(0, vyImpact(), vx0());
+    let xLo = Math.min(0, x(TI)), xHi = Math.max(x(TI), 0.5), aLo = -S.g, aHi = S.g * 0.25;
+    if (sim){
+      vTop = Math.max(vTop, sim.vyMax); vBot = Math.min(vBot, sim.vyMin);
+      xLo = Math.min(xLo, sim.xEnd); xHi = Math.max(xHi, sim.xEnd);
+      aLo = Math.min(aLo, sim.axMin, sim.ayMin); aHi = Math.max(aHi, sim.ayMax);
+    }
     switch (kind){
-      case "x":  return [Math.min(0, x(T)), Math.max(x(T), 0.5)];
+      case "x":  return [xLo, xHi];
       case "y":  return [0, Math.max(peak(cur()).y, 0.5)];
-      case "vx": case "vy": return [vBot, vTop];
-      default:   return [-S.g, S.g * 0.25];
+      case "vx": case "vy": return [vBot, vTop * 1.05];
+      default:   return [aLo, aHi];
     }
   }
   function drawChart(kind){
     const c = charts[kind];
     const {ctx, W, H} = prep(c.cv);
-    const T = tEnd();
+    const T = tEnd(), sim = dragOn() ? D() : null;
     const L = 46, R = 14, TOP = 28, B = 30;
     const tStep = niceStep(Math.max(T, 0.5), 5), tMax = Math.max(tStep, Math.ceil((T - 1e-9) / tStep) * tStep);
-    let [yMin, yMax] = chartRange(kind);
+    let [yMin, yMax] = chartRange(kind, sim);
     const yStep = niceStep(yMax - yMin, 4);
     yMin = Math.floor(yMin / yStep + 1e-9) * yStep; yMax = Math.ceil(yMax / yStep - 1e-9) * yStep;
     if (yMax - yMin < 1e-9) yMax = yMin + yStep;
@@ -607,20 +785,26 @@
     if (T <= 0) return;
 
     const tc = Math.min(S.t, T);
-    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2.2;
-    ctx.beginPath();
+    const series = [{T: tI(), f: c.f, col: COL.lineI}];
+    if (sim) series.push({T: sim.T, f: t => c.d(sim.at(t)), col: COL.lineD});
     const N = 200;
-    for (let i = 0; i <= N; i++){
-      const t = tc * i / N, px = X(t), py = Y(c.f(t));
-      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-    }
-    ctx.stroke();
-    const kmax = flashesSoFar();
-    for (let k = 0; k <= kmax; k++){
-      const t = k * S.dt, isSel = S.selected === k;
-      ctx.fillStyle = isSel ? "#f59e0b" : "#ffffff";
-      ctx.strokeStyle = isSel ? "#b45309" : "#2563eb"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(X(t), Y(c.f(t)), isSel ? 5.5 : 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    for (const s of series){
+      if (s.T <= 0) continue;
+      const te = Math.min(tc, s.T);
+      ctx.strokeStyle = s.col; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++){
+        const t = te * i / N, px = X(t), py = Y(s.f(t));
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.stroke();
+      const kmax = flashes(s.T);
+      for (let k = 0; k <= kmax; k++){
+        const t = k * S.dt, isSel = S.selected === k;
+        ctx.fillStyle = isSel ? s.col : "#ffffff";
+        ctx.strokeStyle = s.col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(X(t), Y(s.f(t)), isSel ? 5.5 : 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
     }
   }
 
@@ -629,22 +813,34 @@
   let tableKey = "";
   function updateTable(){
     if (!S.table) return;
-    const kmax = tEnd() > 0 ? flashesSoFar() : -1;
+    const TI = tI(), sim = dragOn() ? D() : null;
+    const kI = TI > 0 ? flashes(TI) : -1, kD = sim && sim.T > 0 ? flashes(sim.T) : -1;
+    const kmax = Math.max(kI, kD);
     const showV = S.vec || S.comp;
-    const key = [kmax, showV, S.acc, S.selected, S.dt, S.v0, S.alpha, S.h0, S.g].join("|");
+    const key = [kI, kD, showV, S.acc, S.selected, S.dt, S.v0, S.alpha, S.h0, S.g, S.body, S.rho].join("|");
     if (key === tableKey) return;
     tableKey = key;
-    let html = "<thead><tr><th>Bild</th><th>t in s</th><th>x in m</th><th>y in m</th>" +
-      (showV ? "<th>v<sub>x</sub> in m/s</th><th>v<sub>y</sub> in m/s</th><th>v in m/s</th>" : "") +
-      (S.acc ? "<th>a<sub>y</sub> in m/s²</th>" : "") + "</tr></thead><tbody>";
+    // Spalten einer Gruppe; ohne Luftwiderstand ist a_x = 0, daher dort nur a_y
+    const heads = d => [["x", "m"], ["y", "m"]]
+      .concat(showV ? [["v<sub>x</sub>", "m/s"], ["v<sub>y</sub>", "m/s"], ["v", "m/s"]] : [])
+      .concat(S.acc ? (d ? [["a<sub>x</sub>", "m/s²"], ["a<sub>y</sub>", "m/s²"]] : [["a<sub>y</sub>", "m/s²"]]) : []);
+    const cells = (p, d) => [p.x, p.y].concat(showV ? [p.vx, p.vy, Math.hypot(p.vx, p.vy)] : [])
+      .concat(S.acc ? (d ? [p.ax, p.ay] : [p.ay]) : []);
+    const hI = heads(false), hD = heads(true);
+    const th = (list, cls) => list.map(([q, u], i) => '<th class="' + cls + (i === 0 ? " first" : "") + '">' + q + " in " + u + "</th>").join("");
+    let html = "<thead>";
+    if (sim) html += '<tr><th></th><th></th><th class="grp i first" colspan="' + hI.length + '">ohne Luftwiderstand</th>' +
+                     '<th class="grp d first" colspan="' + hD.length + '">mit Luftwiderstand</th></tr>';
+    html += "<tr><th>Bild</th><th>t in s</th>" + th(hI, sim ? "i" : "") + (sim ? th(hD, "d") : "") + "</tr></thead><tbody>";
+    const td = (vals, n, cls, ok) => (ok ? vals.map(v => fmt(v, 2)) : Array(n).fill("–"))
+      .map((v, i) => '<td class="' + cls + (i === 0 ? " first" : "") + '">' + v + "</td>").join("");
     for (let k = 0; k <= kmax; k++){
       const t = k * S.dt;
-      html += '<tr data-k="' + k + '"' + (S.selected === k ? ' class="sel"' : "") + "><td>" + k + "</td><td>" + fmt(t, 2) +
-              "</td><td>" + fmt(x(t), 2) + "</td><td>" + fmt(y(t), 2) + "</td>" +
-              (showV ? "<td>" + fmt(vx(), 2) + "</td><td>" + fmt(vy(t), 2) + "</td><td>" + fmt(vAbs(t), 2) + "</td>" : "") +
-              (S.acc ? "<td>" + fmt(ay(), 2) + "</td>" : "") + "</tr>";
+      html += '<tr data-k="' + k + '"' + (S.selected === k ? ' class="sel"' : "") + "><td>" + k + "</td><td>" + fmt(t, 2) + "</td>" +
+              td(k <= kI ? cells(idealAt(t), false) : [], hI.length, sim ? "i" : "", k <= kI) +
+              (sim ? td(k <= kD ? cells(sim.at(t), true) : [], hD.length, "d", k <= kD) : "") + "</tr>";
     }
-    if (kmax < 0) html += '<tr><td colspan="8" style="text-align:left;color:#6b7280">Noch keine Blitzbilder.</td></tr>';
+    if (kmax < 0) html += '<tr><td colspan="16" style="text-align:left;color:#6b7280">Noch keine Blitzbilder.</td></tr>';
     tableEl.innerHTML = html + "</tbody>";
     const selRow = tableEl.querySelector("tr.sel");
     if (selRow) selRow.scrollIntoView({block: "nearest"});
@@ -658,11 +854,12 @@
 
   function updateResults(){
     const el = document.getElementById("results");
-    const T = tEnd();
+    const T = tI();
     if (T <= 0){ el.innerHTML = ""; return; }
     const pk = peak(cur());
     const vyE = vyImpact(), vE = Math.hypot(vx0(), vyE);
     const angE = Math.atan2(-vyE, vx0()) * 180 / Math.PI;
+    const box = ([k, val]) => '<div class="res"><div class="k">' + k + '</div><div class="v">' + val + "</div></div>";
     const items = [
       ["v<sub>x0</sub> = v₀·cos α", fmt(vx0(), 2) + " m/s"],
       ["v<sub>y0</sub> = v₀·sin α", fmt(vy0(), 2) + " m/s"],
@@ -674,7 +871,26 @@
       ["Auftreffgeschwindigkeit v", fmt(vE, 2) + " m/s"],
       ["Auftreffwinkel zum Boden", fmt(angE, 1) + "°"]
     ];
-    el.innerHTML = items.map(([k, val]) => '<div class="res"><div class="k">' + k + '</div><div class="v">' + val + "</div></div>").join("");
+    let html = "";
+    if (dragOn()) html += '<h3 class="rh i">● Ohne Luftwiderstand</h3>';
+    html += items.map(box).join("");
+    if (dragOn()){
+      const sim = D(), k = cur().k, pD = sim.peak, vEnd = sim.vEnd;
+      const xW = vx0() * T, xD = sim.xEnd;
+      const itemsD = [
+        ["k = c<sub>w</sub>·ρ·A / (2m)", k > 0 ? fmt(k, k < 0.01 ? 5 : 3) + " 1/m" : "0 (keine Luft)"],
+        ["Grenzgeschwindigkeit v<sub>G</sub> = √(g/k)", k > 0 ? fmt(Math.sqrt(S.g / k), 1) + " m/s" : "–"],
+        ["Steigzeit t<sub>S</sub>", fmt(pD.t, 2) + " s"],
+        ["Scheitelhöhe y<sub>S</sub>", fmt(pD.y, 2) + " m"],
+        ["Scheitel bei x<sub>S</sub>", fmt(pD.x, 2) + " m"],
+        ["Flugzeit t<sub>W</sub>", fmt(sim.T, 2) + " s"],
+        ["Wurfweite x<sub>W</sub>", fmt(xD, 2) + " m" + (xW > 0.01 ? ' <small>(' + fmt(100 * xD / xW, 0) + " %)</small>" : "")],
+        ["Auftreffgeschwindigkeit v", fmt(Math.hypot(vEnd.vx, vEnd.vy), 2) + " m/s"],
+        ["Auftreffwinkel zum Boden", fmt(Math.atan2(-vEnd.vy, vEnd.vx) * 180 / Math.PI, 1) + "°"]
+      ];
+      html += '<h3 class="rh d">● Mit Luftwiderstand (' + BODIES[S.body].name + ", numerisch berechnet)</h3>" + itemsD.map(box).join("");
+    }
+    el.innerHTML = html;
   }
 
   // ---------- Bedienung ----------
@@ -708,12 +924,13 @@
     if (P.v0 !== c.v0) s += ", v₀ = " + fmt(P.v0, 1);
     if (P.h0 !== c.h0) s += ", y₀ = " + fmt(P.h0, 1);
     if (P.g !== c.g) s += ", g = " + fmt(P.g, 2);
+    if (P.body !== c.body || P.k !== c.k) s += ", " + (P.body ? BODIES[P.body].name : "ohne Luftwiderstand");
     return s;
   }
   $("btnKeep").addEventListener("click", () => {
     const c = cur();
     if (flightTime(c) <= 0) return;
-    if (kept.some(P => P.v0 === c.v0 && P.alpha === c.alpha && P.h0 === c.h0 && P.g === c.g)) return;
+    if (kept.some(P => P.v0 === c.v0 && P.alpha === c.alpha && P.h0 === c.h0 && P.g === c.g && P.body === c.body && P.k === c.k)) return;
     kept.push(c);
     if (kept.length > 8) kept.shift();
     updateKeepUi(); dirty = true;
@@ -729,12 +946,27 @@
   function readParams(){
     S.v0 = +$("v0").value; S.alpha = +$("alpha").value; S.h0 = +$("h0").value;
     S.g = +$("g").value; S.dt = +$("dt").value;
+    S.body = +$("body").value;
+    S.rho = +($("g").selectedOptions[0].dataset.rho || 0);
+    const B = BODIES[S.body];
+    if (!B) $("bodyInfo").textContent = "Nur die Bewegung ohne Luftwiderstand (gelber Ball) wird gezeigt.";
+    else if (S.rho === 0) $("bodyInfo").textContent = "Auf dem Mond gibt es keine Luft: roter und gelber Ball fliegen gleich.";
+    else {
+      const k = kFor(S.body, S.rho);
+      $("bodyInfo").textContent = "m = " + (B.m < 1 ? fmt(B.m * 1000, B.m < 0.01 ? 1 : 0) + " g" : fmt(B.m, 2) + " kg") +
+        " · Ø " + fmt(B.d * 100, 1) + " cm · c_w = " + fmt(CW, 2) + " · ρ = " + fmt(S.rho, S.rho < 0.1 ? 3 : 2) + " kg/m³" +
+        " · Grenzgeschwindigkeit " + fmt(Math.sqrt(S.g / k), 1) + " m/s";
+    }
+    const on = dragOn();
+    $("legendD").classList.toggle("hidden", !on);
+    $("colX").textContent = on ? "gelb gleichförmig, rot gebremst" : "gleichförmige Bewegung";
+    $("colY").textContent = on ? "gelb senkrechter Wurf, rot gebremst" : "senkrechter Wurf";
     $("v0Out").textContent = fmt(S.v0, 1) + " m/s";
     $("alphaOut").textContent = fmt(S.alpha, 0) + "°";
     $("h0Out").textContent = fmt(S.h0, 1) + " m";
     updateResults();
   }
-  ["v0", "alpha", "h0", "g", "dt"].forEach(id => $(id).addEventListener("input", () => { readParams(); reset(); }));
+  ["v0", "alpha", "h0", "g", "dt", "body"].forEach(id => $(id).addEventListener("input", () => { readParams(); reset(); }));
   $("speed").addEventListener("input", () => { S.speed = +$("speed").value; });
 
   const toggles = {optPath: "path", optLabels: "labels", optProj: "proj", optVec: "vec", optComp: "comp", optAcc: "acc", optTable: "table", optResults: "results"};
@@ -754,9 +986,11 @@
     let best = null, bd = 26;
     for (const gh of ghosts){
       const d = Math.hypot(gh.x - px, gh.y - py);
-      if (d < bd){ bd = d; best = gh.k; }
+      if (d <= bd){ bd = d; best = gh; }     // bei Gleichstand gewinnt der oben liegende rote Ball
     }
-    S.selected = best === S.selected ? null : best; dirty = true;
+    if (!best || (best.k === S.selected && best.s === S.selSeries)) S.selected = null;
+    else { S.selected = best.k; S.selSeries = best.s; }
+    dirty = true;
   });
 
   // ---------- Animation ----------
